@@ -546,8 +546,7 @@ async def _query_oereb_availability(params: QueryGeodataInput) -> ToolResponse:
             lines.append(f"  - Zuständig: {rec['authority']} ({rec.get('authority_email') or '—'})")
     lines.append("")
     lines.append(
-        "ℹ️ Grundstücksbezogener ÖREB-Auszug ist kantonal fragmentiert — siehe "
-        "swisstopo_get_egrid / swisstopo_get_oereb_extract (ZH/BE)."
+        "ℹ️ Den grundstücksbezogenen ÖREB-Auszug für alle Kantone liefert swisstopo_oereb_at."
     )
     return ToolResponse.ok(
         "\n".join(lines),

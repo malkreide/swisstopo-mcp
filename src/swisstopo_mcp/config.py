@@ -45,7 +45,8 @@ class Settings(BaseSettings):
     # Cantonal OEREB endpoints to enable. Read here rather than via a call-time
     # os.environ lookup in oereb.py, so the value is validated once at startup
     # and the config object stays the single source (ARCH-004).
-    oereb_cantons: str = "ZH"
+    # "ALL" enables every canton in OEREB_ENDPOINTS; a list ("ZH,BE") limits it.
+    oereb_cantons: str = "ALL"
 
     # HTTP transport (used with `--http`). Default host stays 127.0.0.1 — a
     # container sets SWISSTOPO_HTTP_HOST=0.0.0.0 itself (SEC-016).

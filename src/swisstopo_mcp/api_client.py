@@ -110,6 +110,29 @@ ALLOWED_HOSTS: frozenset[str] = frozenset(
         "map.geo.admin.ch",  # shareable map viewer URLs
         "maps.zh.ch",  # OEREB cadastre — canton ZH
         "www.oereb2.apps.be.ch",  # OEREB cadastre — canton BE
+        "svc.geo.lu.ch",  # OEREB cadastre — canton LU
+        "prozessor-oereb.ur.ch",  # OEREB cadastre — canton UR
+        "map.geo.sz.ch",  # OEREB cadastre — canton SZ
+        "www.gis-daten.ch",  # OEREB cadastre — cantons OW and NW
+        "map.geo.gl.ch",  # OEREB cadastre — canton GL
+        "oereb.zg.ch",  # OEREB cadastre — canton ZG
+        "maps.fr.ch",  # OEREB cadastre — canton FR
+        "geo.so.ch",  # OEREB cadastre — canton SO
+        "api.oereb.bs.ch",  # OEREB cadastre — canton BS
+        "oereb.geo.bl.ch",  # OEREB cadastre — canton BL
+        "oereb.geo.sh.ch",  # OEREB cadastre — canton SH
+        "oereb.ar.ch",  # OEREB cadastre — canton AR
+        "oereb.ai.ch",  # OEREB cadastre — canton AI
+        "oereb.geo.sg.ch",  # OEREB cadastre — canton SG
+        "oereb.geo.gr.ch",  # OEREB cadastre — canton GR
+        "api.geo.ag.ch",  # OEREB cadastre — canton AG
+        "map.geo.tg.ch",  # OEREB cadastre — canton TG
+        "crdpp.geo.ti.ch",  # OEREB cadastre — canton TI
+        "www.rdppf.vd.ch",  # OEREB cadastre — canton VD
+        "rdppf.apps.vs.ch",  # OEREB cadastre — canton VS
+        "sitn.ne.ch",  # OEREB cadastre — canton NE
+        "rdppf.app.ge.ch",  # OEREB cadastre — canton GE
+        "geo.jura.ch",  # OEREB cadastre — canton JU
         "geodienste.ch",  # interkantonale Basisgeodaten (Katalog + WMS/WFS/OGC API)
         "overpass.osm.ch",  # OpenStreetMap Overpass API (Schweizer Instanz)
         "openplzapi.org",  # OpenPLZ API — PLZ/Gemeinde/BFS-Nr (BFS + swisstopo OGD)
@@ -667,7 +690,7 @@ def handle_api_error(e: Exception, context: str = "") -> str:
         if status == 429:
             return f"{prefix}Zu viele Anfragen (429). Bitte warte kurz."
         if status == 500:
-            return f"{prefix}Serverfehler bei Swisstopo (500). Bitte später erneut versuchen."
+            return f"{prefix}Serverfehler beim Datendienst (500). Bitte später erneut versuchen."
         return f"{prefix}HTTP-Fehler {status}."
 
     # `TimeoutError` alongside the httpx one on purpose: the two arrive from

@@ -16,6 +16,29 @@ allow-list (audit check **SEC-021**) and complements the SSRF hardening from
 | `map.geo.admin.ch` | Shareable map viewer URLs | swisstopo_map_url |
 | `maps.zh.ch` | OEREB cadastre — canton ZH (`/oereb/v2`, replaced `oereb.geo.zh.ch` after that name stopped resolving) | swisstopo_get_egrid, swisstopo_get_oereb_extract |
 | `www.oereb2.apps.be.ch` | OEREB cadastre — canton BE | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `svc.geo.lu.ch` | OEREB cadastre — canton LU (XML only) | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `prozessor-oereb.ur.ch` | OEREB cadastre — canton UR | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `map.geo.sz.ch` | OEREB cadastre — canton SZ | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `www.gis-daten.ch` | OEREB cadastre — cantons OW and NW | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `map.geo.gl.ch` | OEREB cadastre — canton GL | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `oereb.zg.ch` | OEREB cadastre — canton ZG | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `maps.fr.ch` | OEREB cadastre — canton FR | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `geo.so.ch` | OEREB cadastre — canton SO (XML only) | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `api.oereb.bs.ch` | OEREB cadastre — canton BS | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `oereb.geo.bl.ch` | OEREB cadastre — canton BL | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `oereb.geo.sh.ch` | OEREB cadastre — canton SH (XML only) | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `oereb.ar.ch` | OEREB cadastre — canton AR | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `oereb.ai.ch` | OEREB cadastre — canton AI | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `oereb.geo.sg.ch` | OEREB cadastre — canton SG | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `oereb.geo.gr.ch` | OEREB cadastre — canton GR | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `api.geo.ag.ch` | OEREB cadastre — canton AG | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `map.geo.tg.ch` | OEREB cadastre — canton TG | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `crdpp.geo.ti.ch` | OEREB cadastre — canton TI | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `www.rdppf.vd.ch` | OEREB cadastre — canton VD | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `rdppf.apps.vs.ch` | OEREB cadastre — canton VS | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `sitn.ne.ch` | OEREB cadastre — canton NE (extract as PDF link only) | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `rdppf.app.ge.ch` | OEREB cadastre — canton GE | swisstopo_get_egrid, swisstopo_get_oereb_extract |
+| `geo.jura.ch` | OEREB cadastre — canton JU | swisstopo_get_egrid, swisstopo_get_oereb_extract |
 | `geodienste.ch` | Interkantonale Basisgeodaten (services catalogue + WMS/WFS/OGC API Features) | swisstopo_list_available_layers, swisstopo_query_geodata |
 | `overpass.osm.ch` | OpenStreetMap Overpass API (Swiss instance) — POI queries (ODbL) | swisstopo_query_osm_features |
 | `openplzapi.org` | OpenPLZ API — administrative address level (BFS + swisstopo OGD) | swisstopo_lookup_postal_code, swisstopo_find_commune, swisstopo_search_address |
@@ -43,7 +66,7 @@ allow-list (audit check **SEC-021**) and complements the SSRF hardening from
   `ALLOWED_HOSTS` by `scripts/render_egress_acl.py` and checked in CI, so the
   network layer cannot drift from the code layer. CI checks two things, and it
   needs both: that the committed file matches the renderer (staleness), and that
-  it *parses* with the ten hosts under `allowed_domains`
+  it *parses* with every host of `ALLOWED_HOSTS` under `allowed_domains`
   (`tests/test_egress_allowlist.py::TestGeneratedProxyAcl`). The byte-comparison
   alone was blind to a renderer bug that produced a valid-looking file enforcing
   nothing — audit `2026-07-27T162602-Z`, SEC-021.

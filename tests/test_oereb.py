@@ -274,13 +274,15 @@ class TestUnsupportedCanton:
         result = await get_egrid(GetEgridInput(lat=47.0, lon=8.5, canton="BE"))
         assert "BE" in result.summary
         assert "nicht unterstützt" in result.summary or "nicht" in result.summary
-        assert "oereb.cadastre.ch" in result.summary
+        # oereb.cadastre.ch stopped resolving (measured 01.12.2026).
+        assert "map.geo.admin.ch" in result.summary
 
     async def test_get_egrid_unknown_canton(self, monkeypatch):
         monkeypatch.setattr(settings, "oereb_cantons", "ZH")
         result = await get_egrid(GetEgridInput(lat=47.0, lon=8.5, canton="XX"))
         assert "XX" in result.summary
-        assert "oereb.cadastre.ch" in result.summary
+        # oereb.cadastre.ch stopped resolving (measured 01.12.2026).
+        assert "map.geo.admin.ch" in result.summary
 
     async def test_get_egrid_message_contains_available(self, monkeypatch):
         monkeypatch.setattr(settings, "oereb_cantons", "ZH,BE")
@@ -294,13 +296,15 @@ class TestUnsupportedCanton:
         result = await get_oereb_extract(GetOerebExtractInput(egrid="CH767982496078", canton="BE"))
         assert "BE" in result.summary
         assert "nicht unterstützt" in result.summary or "nicht" in result.summary
-        assert "oereb.cadastre.ch" in result.summary
+        # oereb.cadastre.ch stopped resolving (measured 01.12.2026).
+        assert "map.geo.admin.ch" in result.summary
 
     async def test_get_oereb_extract_unknown_canton(self, monkeypatch):
         monkeypatch.setattr(settings, "oereb_cantons", "ZH")
         result = await get_oereb_extract(GetOerebExtractInput(egrid="CH767982496078", canton="XX"))
         assert "XX" in result.summary
-        assert "oereb.cadastre.ch" in result.summary
+        # oereb.cadastre.ch stopped resolving (measured 01.12.2026).
+        assert "map.geo.admin.ch" in result.summary
 
 
 # ---------------------------------------------------------------------------
@@ -734,14 +738,17 @@ class TestGetOerebExtractHandler:
         assert result.match_type == "none"
         assert "unabhängig von einem Themenfilter" in result.note
 
-    async def test_lang_passed_in_url(self, monkeypatch):
+    async def test_lang_is_not_sent_on_the_wire(self, monkeypatch):
+        """TI rejects `LANG=de` with 400, VD, GE and JU answer it with 500
+        (measured 01.12.2026). The language is chosen from the answer instead —
+        see `test_lang_selects_the_translation`."""
         monkeypatch.setattr(settings, "oereb_cantons", "ZH,BE")
         captured = {}
         _mock_client(monkeypatch, self._make_extract_response([]), capture=captured)
         await get_oereb_extract(
             GetOerebExtractInput(egrid="CH767982496078", canton="ZH", lang="fr")
         )
-        assert "LANG=fr" in captured["url"]
+        assert "LANG=" not in captured["url"]
 
     async def test_lang_selects_the_translation(self, monkeypatch):
         """The multilingual fields carry every language at once; asking for `fr`
@@ -933,7 +940,7 @@ class TestOerebAt:
             return_value=httpx.Response(200, json=_EGRID_PAYLOAD)
         )
         extract_route = respx.get(url__startswith=f"{_ZH}/extract/json/").mock(
-            return_value=httpx.Response(200, json={"extract": {}})
+            return_value=httpx.Response(200, json={"extract": {"RealEstate": {}}})
         )
         out = await oereb_at(OerebAtInput(lat=47.3769, lon=8.5417, canton="ZH"))
         assert out.is_error is False
@@ -1002,7 +1009,7 @@ class TestOerebRetriesTransientFailures:
         route = respx.get(url__startswith=f"{_ZH}/extract/json/").mock(
             side_effect=[
                 httpx.Response(502),
-                httpx.Response(200, json={"extract": {}}),
+                httpx.Response(200, json={"extract": {"RealEstate": {}}}),
             ]
         )
         out = await get_oereb_extract(GetOerebExtractInput(egrid="CH807306036483", canton="ZH"))
@@ -1430,6 +1437,10 @@ class TestCantonRegistryNames:
 class TestOerebEndpointRegistryLive:
     @pytest.mark.parametrize("canton", sorted(OEREB_ENDPOINTS))
     async def test_endpoint_matches_what_the_confederation_publishes(self, canton):
+        from swisstopo_mcp.oereb import OEREB_REGISTRY_DEVIATIONS
+
+        if canton in OEREB_REGISTRY_DEVIATIONS:
+            pytest.skip(OEREB_REGISTRY_DEVIATIONS[canton])
         published = await _published_oereb_services(CANTON_REGISTRY_NAMES[canton])
         assert published, (
             f"Die Registry liefert für {canton} kein `oereb_webservice`. "
@@ -1729,10 +1740,14 @@ class TestOtherCantonalImplementationsParse:
         assert records and records[0]["egrid"].startswith("CH")
 
 
-class TestRdppfSvcFamilyIsNotSupported:
+class TestRdppfSvcFamily:
     """VD, GE and FR run `RdppfSVC.svc`, and it diverges twice.
 
-    Pinned as a *known gap* rather than fixed. Half-support that looks complete
+    Supported since 01.12.2026: the `Item` envelope is read for getegrid and
+    extract (see tests/test_oereb_alle_kantone.py); the numeric language tag
+    still falls back to the first entry. The original note follows.
+
+    Was pinned as a *known gap* rather than fixed. Half-support that looks complete
     is worse than none: whoever adds a Romandy canton has to handle both of
     these plus whatever the extract side does — the VD probe answered HTTP 500 —
     and is better served discovering it here than from an empty result in
@@ -1753,13 +1768,13 @@ class TestRdppfSvcFamilyIsNotSupported:
         ]
     }
 
-    def test_the_item_envelope_is_not_read(self):
+    def test_the_item_envelope_is_read(self):
+        """Was pinned as a known gap; VD, GE and FR are registered since
+        01.12.2026 and `Item` is read for getegrid and extract."""
         from swisstopo_mcp.oereb import _parse_egrid_payload
 
-        assert _parse_egrid_payload(self.ITEM_PAYLOAD) == [], (
-            "the RdppfSVC family now parses — good, but then this test and the "
-            "comment above it are stale, and those cantons can be registered"
-        )
+        records = _parse_egrid_payload(self.ITEM_PAYLOAD)
+        assert [r["egrid"] for r in records] == ["CH738308453444"]
 
     def test_the_language_tag_is_numeric_not_a_code(self):
         """The second divergence, and the subtler one: this family tags language

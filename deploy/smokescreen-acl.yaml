@@ -20,16 +20,39 @@ services:
     project: swiss-public-data-mcp
     action: enforce          # deny anything not listed
     allowed_domains:
+      - api.geo.ag.ch
+      - api.oereb.bs.ch
       - api3.geo.admin.ch
+      - crdpp.geo.ti.ch
       - data.geo.admin.ch
+      - geo.jura.ch
+      - geo.so.ch
       - geodesy.geo.admin.ch
       - geodienste.ch
       - map.geo.admin.ch
+      - map.geo.gl.ch
+      - map.geo.sz.ch
+      - map.geo.tg.ch
+      - maps.fr.ch
       - maps.zh.ch
+      - oereb.ai.ch
+      - oereb.ar.ch
+      - oereb.geo.bl.ch
+      - oereb.geo.gr.ch
+      - oereb.geo.sg.ch
+      - oereb.geo.sh.ch
+      - oereb.zg.ch
       - openplzapi.org
       - overpass.osm.ch
+      - prozessor-oereb.ur.ch
+      - rdppf.app.ge.ch
+      - rdppf.apps.vs.ch
+      - sitn.ne.ch
+      - svc.geo.lu.ch
       - wmts.geo.admin.ch
+      - www.gis-daten.ch
       - www.oereb2.apps.be.ch
+      - www.rdppf.vd.ch
 
 default:
   name: default

@@ -574,7 +574,8 @@ async def swisstopo_get_egrid(params: GetEgridInput) -> ToolResponse:
     <use_case>Grundstück-ID (EGRID) zu einer Koordinate, wenn die ID selbst
     gebraucht wird. Für die Beschränkungen direkt swisstopo_oereb_at nutzen — das
     löst den EGRID intern auf.</use_case>
-    <important_notes>Erfordert einen unterstützten Kanton (z.B. ZH, BE).</important_notes>
+    <important_notes>Alle 26 Kantone. Ein Kantonsdienst kann zeitweise
+    ausfallen — dann kommt eine Fehlermeldung, kein leeres Ergebnis.</important_notes>
     """
     return await get_egrid(params)
 
@@ -595,7 +596,9 @@ async def swisstopo_get_oereb_extract(params: GetOerebExtractInput, ctx: Context
     <use_case>ÖREB-Auszug zu einem bereits bekannten EGRID. Wer von einer
     Koordinate ausgeht, nimmt swisstopo_oereb_at — das erledigt beide Schritte
     in einem Aufruf.</use_case>
-    <important_notes>Erfordert einen unterstützten Kanton.</important_notes>
+    <important_notes>Alle 26 Kantone. NE liefert nur den Link zum amtlichen
+    PDF. Ein Kantonsdienst kann zeitweise ausfallen — dann kommt eine
+    Fehlermeldung, kein leeres Ergebnis.</important_notes>
     """
     return await get_oereb_extract(params, ctx=ctx)
 
@@ -616,8 +619,9 @@ async def swisstopo_oereb_at(params: OerebAtInput, ctx: Context) -> ToolResponse
     <use_case>«Welche Beschränkungen gelten auf diesem Grundstück?» — löst den
     EGRID intern auf. Das ist der normale Weg; swisstopo_get_egrid braucht es
     nur, wer die Parzellen-ID selbst benötigt.</use_case>
-    <important_notes>Nur für Kantone mit angebundenem ÖREB-Dienst (siehe
-    SWISSTOPO_OEREB_CANTONS). Koordinaten als lat/lon (WGS84) oder
+    <important_notes>Alle 26 Kantone; NE liefert nur den Link zum amtlichen
+    PDF. Ein Kantonsdienst kann zeitweise ausfallen — dann kommt eine
+    Fehlermeldung, kein leeres Ergebnis. Koordinaten als lat/lon (WGS84) oder
     easting/northing (LV95).</important_notes>
     """
     return await oereb_at(params, ctx=ctx)

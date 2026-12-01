@@ -133,7 +133,8 @@ Sie lassen sich nicht auf Zuruf aufzeichnen und sind als Erfindung in Ordnung.
 ## `oereb_at_1.json`
 
 - **Werkzeuge:** `swisstopo_oereb_at`
-- **Schluessel:** `https://maps.zh.ch/oereb/v2/extract/json/?EGRID=CH119192997709&GEOMETRY=false&LANG=de`
+- **Schluessel:** `https://maps.zh.ch/oereb/v2/extract/json/?EGRID=CH119192997709&GEOMETRY=false`
+- **Nachtrag 2026-12-01:** aufgezeichnet mit `&LANG=de`; der Server schickt `LANG` seither nicht mehr (TI/VD/GE/JU brechen daran). ZH antwortet mit und ohne `LANG=de` byteweise gleich gross (gemessen), darum gilt die Aufzeichnung unveraendert fuer den neuen Schluessel
 - **Auswahl:** 285 von 351 Listeneintraegen (je Liste die ersten 5), aus 81330 Bytes Rohantwort
 - **Groesse:** 77081 Bytes
 - **SHA-256:** `cebd0742118c1123affc4204a4fb14bf6944afe157ab766402b17c0691dcaabb`

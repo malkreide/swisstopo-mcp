@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 
 import httpx
@@ -220,6 +221,20 @@ class GetOerebExtractInput(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+# The RdppfSVC family (VD, GE, FR) tags language as an integer. Measured on FR
+# only (01.12.2026): LANG=de answers Language 0, LANG=fr answers Language 1.
+# The tag follows the request: FR's German answer still carries some French
+# legends under 0. VD and GE send one language, so the mapping does not decide
+# anything there.
+_RDPPF_LANGUAGE: dict[object, str] = {0: "de", 1: "fr"}
+
+# Cantons whose service honours LANG, with the languages it accepts. FR is
+# bilingual and answers in the language asked for; without LANG it answers
+# French, and LANG=it/en answer HTTP 500 (measured 01.12.2026). Every other
+# canton breaks on LANG or ignores it (see the extract URL).
+OEREB_SEND_LANG: dict[str, frozenset[str]] = {"FR": frozenset({"de", "fr"})}
+
+
 def _localized_text(value: object, lang: str = "de") -> str:
     """Pull a plain string out of an ÖREB multilingual value.
 
@@ -234,7 +249,11 @@ def _localized_text(value: object, lang: str = "de") -> str:
         return _localized_text(value.get("Text"), lang) if "Text" in value else ""
     if isinstance(value, list):
         for item in value:
-            if isinstance(item, dict) and item.get("Language") == lang and item.get("Text"):
+            if (
+                isinstance(item, dict)
+                and _RDPPF_LANGUAGE.get(item.get("Language"), item.get("Language")) == lang
+                and item.get("Text")
+            ):
                 return str(item["Text"])
         for item in value:
             if isinstance(item, str):
@@ -417,7 +436,9 @@ async def _fetch_egrid_records(
     """
     fmt = _oereb_format(canton)
     url = _oereb_url(canton, base, "getegrid", f"EN={easting},{northing}")
-    response = await request_with_retry("GET", url, timeout=OEREB_ATTEMPT_TIMEOUT, ctx=ctx)
+    response = await request_with_retry(
+        "GET", url, timeout=OEREB_ATTEMPT_TIMEOUT, ctx=ctx, retry_429_only_with_hint=True
+    )
     # A point with no parcel under it answers `204 No Content` with an empty
     # body rather than a 200 carrying an empty list — and an empty body is
     # not JSON, so parsing it would turn a legitimate miss into an error.
@@ -557,7 +578,14 @@ def _matches_topics(record: dict, wanted: set[str]) -> bool:
     candidates = {
         value.lower() for value in (record.get("theme_code"), record.get("theme_subcode")) if value
     }
-    return bool(candidates & wanted)
+    if candidates & wanted:
+        return True
+    # Cantonal codes carry the federal theme after the canton: GE files zoning
+    # as `ch.GE.NutzungsplanungPrimaire`, GR as `ch.GR.NutzungsplanungFp`
+    # (measured 01.12.2026). A filter on the federal `ch.Nutzungsplanung` has
+    # to find those too, or it reports zoning-free parcels in two cantons.
+    federal = {"ch." + c.split(".", 2)[2] for c in candidates if re.match(r"^ch\.[a-z]{2}\.", c)}
+    return any(f.startswith(w) for f in federal for w in wanted)
 
 
 def _restriction_record(restriction: dict, lang: str = "de") -> dict:
@@ -601,6 +629,18 @@ def _restriction_record(restriction: dict, lang: str = "de") -> dict:
         "area_share_m2": _number(restriction.get("AreaShare")),
         "part_in_percent": _number(restriction.get("PartInPercent")),
     }
+
+
+def _one_line(text: str) -> str:
+    """Cantonal text as one plain line for the Markdown summary.
+
+    The summary is what the model reads. A line break, a leading `#` or `>` in
+    a legend would open a new heading or block there — text from 26 services
+    we do not control must not be able to shape that. `results` keeps the
+    original.
+    """
+    flat = " ".join(str(text).split())
+    return flat.lstrip("#>-*| ").replace("**", "")
 
 
 def _number(value: object) -> float | int | None:
@@ -663,12 +703,16 @@ async def get_oereb_extract(
         # report back. The extra payload is ~90-210 KB, already the size of an
         # unfiltered extract.
 
-        # No LANG on the wire: TI rejects `LANG=de` (400), VD, GE and JU answer
-        # it with 500 (measured 01.12.2026). Every canton tested answers without
-        # it, and the answer carries the languages it has — `_localized_text`
-        # picks `params.lang` from those and falls back to what is there.
+        # LANG only where OEREB_SEND_LANG allows it (FR, de/fr): TI rejects
+        # `LANG=de` (400), VD, GE and JU answer it with 500 (measured
+        # 01.12.2026). Every other canton answers without it, and the answer
+        # carries the languages it has — `_localized_text` picks `params.lang`
+        # from those and falls back to what is there.
         fmt = _oereb_format(canton)
-        url = _oereb_url(canton, base, "extract", f"EGRID={params.egrid}&GEOMETRY=false")
+        query = f"EGRID={params.egrid}&GEOMETRY=false"
+        if params.lang in OEREB_SEND_LANG.get(canton, frozenset()):
+            query += f"&LANG={params.lang}"
+        url = _oereb_url(canton, base, "extract", query)
 
         # An unknown EGRID is a 204 with an empty body on ZH and a 404
         # elsewhere. Both mean "no such parcel here", and neither is JSON.
@@ -682,6 +726,8 @@ async def get_oereb_extract(
                 timeout=OEREB_EXTRACT_TIMEOUT,
                 total_budget=OEREB_EXTRACT_BUDGET,
                 ctx=ctx,
+                retry_429_only_with_hint=True,
+                retry_read_timeout=False,
             )
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code != 404:
@@ -763,15 +809,15 @@ async def get_oereb_extract(
 
         lines = [f"## ÖREB-Auszug für {params.egrid}", ""]
         for topic_name, grouped in topics_grouped.items():
-            lines.append(f"### {topic_name}")
+            lines.append(f"### {_one_line(topic_name)}")
             for r in grouped:
                 # One bullet per restriction, its own attributes nested under
                 # it. A theme routinely carries five or more restrictions, and
                 # a flat list of `Beschreibung/Rechtsstatus/…` lines leaves no
                 # way to tell which authority goes with which zone.
-                head = r["legend_text"] or topic_name
+                head = _one_line(r["legend_text"] or topic_name)
                 if r["lawstatus"]:
-                    head += f" — {r['lawstatus']}"
+                    head += f" — {_one_line(r['lawstatus'])}"
                 lines.append(f"- **{head}**")
                 if r["area_share_m2"] is not None:
                     share = f"  - Fläche: {r['area_share_m2']} m²"
@@ -781,10 +827,10 @@ async def get_oereb_extract(
                         share += f" ({r['part_in_percent']} % der Parzelle)"
                     lines.append(share)
                 if r["responsible_office"]:
-                    lines.append(f"  - Zuständige Stelle: {r['responsible_office']}")
+                    lines.append(f"  - Zuständige Stelle: {_one_line(r['responsible_office'])}")
                 provisions = r["legal_provisions"]
                 for provision in provisions[:3]:
-                    lines.append(f"  - Rechtliche Grundlage: {provision}")
+                    lines.append(f"  - Rechtliche Grundlage: {_one_line(provision)}")
                 # The summary shows the first three; `results` carries them all.
                 # Say so rather than let the shortened list read as complete.
                 if len(provisions) > 3:

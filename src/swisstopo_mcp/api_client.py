@@ -523,12 +523,22 @@ async def request_with_retry(
     check_host: bool = True,
     ctx: Any | None = None,
     total_budget: float = TOTAL_BUDGET_S,
+    retry_429_only_with_hint: bool = False,
+    retry_read_timeout: bool = True,
 ) -> httpx.Response:
     """Perform an HTTP request with exponential-backoff retry.
 
     Retries on 429/5xx and network/timeout errors (2s, 4s, 8s). 4xx other than
     429 raise immediately. The host is checked against the egress allow-list
     before the first attempt.
+
+    `retry_429_only_with_hint`: a 429 without `Retry-After` is raised at once
+    instead of retried. For small cantonal hosts that throttle for minutes
+    (www.gis-daten.ch, 01.12.2026), 2/4/8 s retries only add requests to a host
+    that already said no and stretch the wait to 40+ s for the same error.
+    `retry_read_timeout=False` stops a retry after a read timeout — for long
+    attempts (the ÖREB extract), where no answer means the host is not
+    delivering, not blipping. Short calls (getegrid, 10 s) keep the retry.
 
     `ctx` is an optional MCP `Context`. A full retry chain adds 2+4+8 seconds of
     otherwise *silent* waiting, which from the client's side is indistinguishable
@@ -582,11 +592,24 @@ async def request_with_retry(
             break
         except httpx.RequestError as exc:  # timeout / connect / read errors
             last_exc = exc
+            # A host that did not answer within a full read timeout is not
+            # blipping. Asking again only adds load, and on a throttling host
+            # (www.gis-daten.ch: no answer in 120 s, then 429 to the retry,
+            # 01.12.2026) it turns the true "timeout" into a false "429".
+            if not retry_read_timeout and isinstance(exc, httpx.ReadTimeout):
+                raise
             continue
         if response.status_code in RETRYABLE_STATUS:
             last_exc = httpx.HTTPStatusError(
                 f"HTTP {response.status_code}", request=response.request, response=response
             )
+            if retry_429_only_with_hint and response.status_code == 429:
+                hint = parse_retry_after(response)
+                # No hint, or one longer than we would wait (MAX_DELAY_S caps
+                # it, so the retry would come back early and earn another 429:
+                # gis-daten.ch says 60 s, measured 01.12.2026) -> stop now.
+                if hint is None or hint > MAX_DELAY_S:
+                    raise last_exc
             continue
         response.raise_for_status()  # non-retryable 4xx -> raise immediately
         return response
@@ -688,6 +711,11 @@ def handle_api_error(e: Exception, context: str = "") -> str:
         if status == 403:
             return f"{prefix}Zugriff verweigert (403)."
         if status == 429:
+            wait = parse_retry_after(e.response)
+            if wait is not None:
+                return (
+                    f"{prefix}Zu viele Anfragen (429). Der Dienst nimmt wieder an in {wait:.0f} s."
+                )
             return f"{prefix}Zu viele Anfragen (429). Bitte warte kurz."
         if status == 500:
             return f"{prefix}Serverfehler beim Datendienst (500). Bitte später erneut versuchen."

@@ -14,7 +14,11 @@ am Konstruktor verlorenginge.
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import httpx
 import pytest
+import respx
 from mcp import Client
 from mcp.server.caching import CACHEABLE_METHODS
 from mcp.server.mcpserver import MCPServer
@@ -70,8 +74,16 @@ async def test_der_inhalt_einer_ressource_traegt_keinen_frischehinweis() -> None
     das steht beim Import fest. Faellt dieser Test, hat jemand die Methode in
     `CACHE_HINTS` aufgenommen.
     """
-    async with Client(mcp) as client:
-        result = await client.read_resource("swisstopo://catalogue/layers")
+    # Exercise the real resource and MCP transport against a recorded HTTP
+    # response. The upstream is independently covered by test_live_list_layers_zh.
+    catalogue = Path(__file__).with_name("fixtures") / "list_layers_1.json"
+    with respx.mock(assert_all_called=True) as router:
+        route = router.get(geodata.GEODIENSTE_CATALOG_URL).mock(
+            return_value=httpx.Response(200, content=catalogue.read_bytes())
+        )
+        async with Client(mcp) as client:
+            result = await client.read_resource("swisstopo://catalogue/layers")
+        assert route.call_count == 1
 
     assert result.ttl_ms == 0
     assert result.cache_scope == "private"

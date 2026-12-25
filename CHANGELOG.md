@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- MCP 2.4.1 omits generated JSON Schema `title` metadata. Compared with MCP 2.2.0,
+  names, descriptions and all other input schema fields are identical. Review the
+  refreshed SEC-022 fingerprints before approving these tools again.
+
+  `swisstopo_convert_coordinates`, `swisstopo_elevation_profile`, `swisstopo_find_commune`, `swisstopo_geocode`, `swisstopo_get_collection`, `swisstopo_get_egrid`, `swisstopo_get_height`, `swisstopo_get_oereb_extract`, `swisstopo_list_available_layers`, `swisstopo_lookup_postal_code`, `swisstopo_map_query`, `swisstopo_map_url`, `swisstopo_municipality_at`, `swisstopo_oereb_at`, `swisstopo_query_geodata`, `swisstopo_query_osm_features`, `swisstopo_reverse_geocode`, `swisstopo_search_address`, `swisstopo_search_geodata`, `swisstopo_zoning_at`.
+
 ### Fixed
 
 - **Ein REFRAME-Ausfall meldete sich im Live-Bericht als `IndexError`.** Am

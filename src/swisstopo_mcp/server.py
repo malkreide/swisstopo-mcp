@@ -279,7 +279,7 @@ from swisstopo_mcp.geocoding import (  # noqa: E402
 async def swisstopo_geocode(params: GeocodeInput) -> ToolResponse:
     """Wandelt eine Adresse, einen Ortsnamen oder eine PLZ in Koordinaten um (Geocoding).
 
-    <use_case>Startpunkt für ortsbezogene Abfragen: Adresse → Koordinaten, die danach
+    <use_case>«Wo liegt …?» und Startpunkt für ortsbezogene Abfragen: Adresse → Koordinaten, die danach
     an swisstopo_get_height, swisstopo_map_query (operation='features_at_point')
     oder swisstopo_get_egrid übergeben werden.</use_case>
     """
@@ -370,7 +370,7 @@ from swisstopo_mcp.stac import (  # noqa: E402
 async def swisstopo_search_geodata(params: SearchGeodataInput) -> ToolResponse:
     """Durchsucht den STAC-Katalog nach herunterladbaren Geodaten.
 
-    <use_case>Findet Orthophotos, Höhenmodelle (swissALTI3D), 3D-Gebäude und
+    <use_case>Findet Luftbilder (Orthophotos), Höhenmodelle (swissALTI3D), 3D-Gebäudemodelle und
     historische Karten zum Download.</use_case>
     <important_notes>Liefert Collections/Metadaten; Download-Links via
     swisstopo_get_collection.</important_notes>
@@ -442,7 +442,8 @@ from swisstopo_mcp.height import (  # noqa: E402
 async def swisstopo_get_height(params: HeightInput) -> ToolResponse:
     """Gibt die Höhe über Meer (m ü. M.) an einer Koordinate zurück.
 
-    <use_case>Punkthöhe für eine Adresse/Koordinate; für Linien siehe
+    <use_case>«Wie hoch liegt dieser Ort?» Braucht Koordinaten; bei einer
+    Adresse oder einem Ortsnamen zuerst swisstopo_geocode. Für Linien siehe
     swisstopo_elevation_profile.</use_case>
     <important_notes>Koordinaten entweder als lat/lon (WGS84) ODER als
     easting/northing (LV95) angeben — nicht beides.</important_notes>
@@ -461,9 +462,9 @@ async def swisstopo_get_height(params: HeightInput) -> ToolResponse:
     ),
 )
 async def swisstopo_elevation_profile(params: ElevationProfileInput, ctx: Context) -> ToolResponse:
-    """Berechnet ein Höhenprofil entlang einer Linie aus mehreren Koordinatenpaaren.
+    """Berechnet Höhenprofil und Steigung entlang einer Strecke aus mehreren Koordinatenpaaren.
 
-    <use_case>Höhenverlauf z.B. für Wander-/Schulweg-Analysen.</use_case>
+    <use_case>«Wie steil ist dieser Weg?» — z.B. Schulweg oder Wanderung.</use_case>
     <important_notes>Benötigt ≥2 Koordinatenpaare. Standard ist WGS84
     ('lat1,lon1;lat2,lon2;…'); für LV95 coordinate_system='lv95' setzen und die
     Paare als 'easting,northing' übergeben.</important_notes>
@@ -611,7 +612,7 @@ async def swisstopo_get_oereb_extract(params: GetOerebExtractInput, ctx: Context
     ),
 )
 async def swisstopo_oereb_at(params: OerebAtInput, ctx: Context) -> ToolResponse:
-    """Gibt die ÖREB-Eigentumsbeschränkungen an einer Koordinate zurück (ein Aufruf).
+    """Zeigt, welche Eigentumsbeschränkungen (ÖREB) auf einem Grundstück an einer Koordinate gelten.
 
     <use_case>«Welche Beschränkungen gelten auf diesem Grundstück?» — löst den
     EGRID intern auf. Das ist der normale Weg; swisstopo_get_egrid braucht es
@@ -693,7 +694,7 @@ from swisstopo_mcp.overpass import QueryOsmFeaturesInput, query_osm_features  # 
 async def query_osm_features_tool(
     params: QueryOsmFeaturesInput, ctx: Context | None = None
 ) -> ToolResponse:
-    """Findet OpenStreetMap-POIs (Schulen, Spielplätze, Apotheken …) im Umkreis.
+    """Findet Orte in der Nähe (Schulen, Spielplätze, Apotheken, Supermärkte …), aus OpenStreetMap.
 
     <use_case>Beantwortet «Welche Schulhäuser/Spielplätze liegen im Umkreis von R
     Metern um diesen Punkt/diese Adresse?». Ergänzt die amtlichen swisstopo-Daten

@@ -320,6 +320,20 @@ class TestTheShippedDefaultDoesNotBreakOrdinaryRequests:
         assert seen["request"].url.host == "185.19.28.1"
         assert seen["request"].headers["Host"] == "api3.geo.admin.ch"
 
+    async def test_a_geodienste_403_is_still_recognised_by_name(self, pinned, monkeypatch):
+        """After pinning, the failed request's URL carries an address. An error
+        message chosen by `url.host` would work in every mocked test and never
+        in production."""
+
+        async def _stub(self, req):
+            return httpx.Response(403, text="Forbidden", request=req)
+
+        monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", _stub)
+        with pytest.raises(httpx.HTTPStatusError) as caught:
+            await api_client.request_with_retry("GET", "https://geodienste.ch/info/services.json")
+        assert caught.value.request.url.host == "185.19.28.1"
+        assert "Ländern" in api_client.handle_api_error(caught.value)
+
     async def test_the_egress_allow_list_still_sees_the_hostname(self, pinned):
         """The guard runs on the URL the caller passed, before the transport
         rewrites anything — so pinning cannot be a way past the allow-list, and

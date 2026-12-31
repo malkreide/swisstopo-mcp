@@ -67,6 +67,26 @@ class TestHandleApiError:
         result = handle_api_error(error, "Test")
         assert "nicht gefunden" in result.lower()
 
+    @staticmethod
+    def _forbidden(url: str) -> str:
+        request = httpx.Request("GET", url)
+        response = httpx.Response(403, request=request, text="Forbidden")
+        error = httpx.HTTPStatusError("403", request=request, response=response)
+        return handle_api_error(error, "Test")
+
+    def test_geodienste_403_names_the_location_as_a_cause(self):
+        """geodienste.ch refuses some countries, for public datasets too. The
+        bare «Zugriff verweigert» read like a missing login (live suite red
+        since 2026-12-24, from GitHub's US runners)."""
+        result = self._forbidden("https://geodienste.ch/info/services.json")
+        assert "403" in result
+        assert "Ländern" in result
+        assert "ausserhalb der Schweiz" in result
+
+    def test_a_403_from_another_host_claims_nothing_about_countries(self):
+        result = self._forbidden("https://geodesy.geo.admin.ch/reframe/lv95towgs84")
+        assert result == "Fehler bei Test: Zugriff verweigert (403)."
+
     def test_timeout_error(self):
         result = handle_api_error(httpx.TimeoutException("timeout"), "Test")
         assert "Zeitüberschreitung" in result or "zeitüberschreitung" in result.lower()

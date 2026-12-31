@@ -653,6 +653,20 @@ TIMEOUT_MESSAGE = "Zeitüberschreitung. Der Server hat nicht rechtzeitig geantwo
 CONNECT_MESSAGE = "Verbindungsfehler. Prüfe die Netzwerkverbindung."
 TRANSIENT_UPSTREAM_ERRORS: tuple[str, ...] = (TIMEOUT_MESSAGE, CONNECT_MESSAGE)
 
+# geodienste.ch answers the same public catalogue request with 200 from
+# Switzerland, Germany and Austria and with 403 from the Netherlands, Serbia,
+# Japan, the USA and Canada (12 vantage points, 2026-12-31). A bare «Zugriff
+# verweigert» reads like a missing login or a contract-bound dataset, and sends
+# the caller looking in the wrong place. The message names the location as a
+# possibility, not as a fact: the body says only «Forbidden».
+_GEODIENSTE_HOST = "geodienste.ch"
+GEODIENSTE_FORBIDDEN_MESSAGE = (
+    "Zugriff verweigert (403). geodienste.ch weist Anfragen aus manchen Ländern ab, "
+    "auch für frei nutzbare Daten. Läuft dieser Server ausserhalb der Schweiz, etwa in "
+    "einer Cloud-Region, ist das die wahrscheinlichste Ursache; eine Wiederholung vom "
+    "selben Standort hilft dann nicht."
+)
+
 
 def handle_api_error(e: Exception, context: str = "") -> str:
     """Translate exceptions into German user-friendly error messages."""
@@ -663,6 +677,10 @@ def handle_api_error(e: Exception, context: str = "") -> str:
         if status == 404:
             return f"{prefix}Ressource nicht gefunden (404)."
         if status == 403:
+            # The Host header, not `url.host`: with DNS pinning on (the default)
+            # `PinnedTransport` has rewritten the URL to the resolved address.
+            if e.request.headers.get("Host") == _GEODIENSTE_HOST:
+                return f"{prefix}{GEODIENSTE_FORBIDDEN_MESSAGE}"
             return f"{prefix}Zugriff verweigert (403)."
         if status == 429:
             return f"{prefix}Zu viele Anfragen (429). Bitte warte kurz."

@@ -14,7 +14,10 @@ am Konstruktor verlorenginge.
 
 from __future__ import annotations
 
+import httpx
 import pytest
+import respx
+from fixture_data import fixture_json
 from mcp import Client
 from mcp.server.caching import CACHEABLE_METHODS
 from mcp.server.mcpserver import MCPServer
@@ -69,9 +72,20 @@ async def test_der_inhalt_einer_ressource_traegt_keinen_frischehinweis() -> None
     ueber das Verzeichnis. Die auflistenden Methoden sagen, WAS es gibt, und nur
     das steht beim Import fest. Faellt dieser Test, hat jemand die Methode in
     `CACHE_HINTS` aufgenommen.
+
+    Der Katalog kommt aus der Aufzeichnung. Vorher fragte dieser Test
+    geodienste.ch wirklich ab, obwohl er nicht als `live` markiert ist; seit die
+    Quelle die USA mit 403 abweist, entschied der Standort des Runners ueber die
+    CI (rot am 25.12.2026, fuenf Minuten spaeter gruen).
     """
-    async with Client(mcp) as client:
-        result = await client.read_resource("swisstopo://catalogue/layers")
+    with respx.mock:
+        katalog = respx.get(geodata.GEODIENSTE_CATALOG_URL).mock(
+            return_value=httpx.Response(200, json=fixture_json("list_layers_1.json"))
+        )
+        async with Client(mcp) as client:
+            result = await client.read_resource("swisstopo://catalogue/layers")
+
+    assert katalog.called
 
     assert result.ttl_ms == 0
     assert result.cache_scope == "private"

@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Ein 403 von geodienste.ch las sich wie eine fehlende Berechtigung.** Seit
+  dem 24.12.2026 fallen im Live-Lauf drei Tests mit «Zugriff verweigert (403)».
+  Gemessen am 31.12.2026 über check-host.net: Derselbe öffentliche Katalog
+  antwortet aus der Schweiz, Deutschland und Österreich mit 200, aus den
+  Niederlanden, Serbien, Japan, den USA und Kanada mit 403. Die GitHub-Runner
+  stehen in den USA. Die Meldung nennt jetzt den Standort als wahrscheinliche
+  Ursache und rät von einer Wiederholung ab; beide READMEs führen die
+  Einschränkung auf. Der 403 anderer Quellen meldet sich wie bisher. Die drei
+  Live-Tests bleiben rot, solange geodienste.ch die USA abweist.
+
+- **Ein Unit-Test fragte geodienste.ch wirklich ab.**
+  `test_der_inhalt_einer_ressource_traegt_keinen_frischehinweis` ist nicht als
+  `live` markiert, holte den Katalog aber aus dem Netz. Seit der Ländersperre
+  fiel er in der CI je nach Standort des Runners: am 25.12.2026 um 20:07 UTC
+  rot mit 403, um 20:12 grün. Er liest den Katalog jetzt aus der Aufzeichnung.
+
 - **Ein REFRAME-Ausfall meldete sich im Live-Bericht als `IndexError`.** Am
   16.11.2026 antwortete `geodesy.geo.admin.ch` eine Nacht lang mit 403.
   `test_roundtrip_matches_input` nannte den Status, aber
@@ -23,6 +39,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ausgelieferten Paket ändert sich nichts. Nachgemessen am 22.11.: dieselbe
   Anfrage liefert 200, ein ungültiger Parameter 400 — der 403 war keine
   feste Absage der Quelle.
+
+### Changed
+
+- **`tool-hashes.json` neu erzeugt, ohne geänderte Tool-Definition.** Ab
+  `mcp` 2.4 fehlen in den Eingabeschemata die automatisch erzeugten
+  `title`-Felder; mit 2.3.0 stimmten die alten Hashes noch. Verglichen über
+  alle 20 Tools: Ohne `title` sind Namen, Beschreibungen und Schemata gleich.
+  Betroffen sind alle Tools. Ein Client, der die Definition samt `title`
+  vergleicht, fragt einmal neu nach einer Freigabe.
 
 ## [0.5.1] - 2026-10-30
 

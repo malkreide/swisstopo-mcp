@@ -628,6 +628,7 @@ content with an output schema, plus a JSON text block):
 - **STAC catalog** uses Swisstopo's v0.9 endpoint; some collections may lack complete metadata
 - **Geocoding** covers Swiss addresses only (no Liechtenstein)
 - **Rate limits** are enforced by Swisstopo; high-frequency usage may be throttled
+- **geodienste.ch refuses some countries (measured 31 Dec 2026):** the public catalogue answered with 200 from Switzerland, Germany and Austria, and with 403 from the Netherlands, Serbia, Japan, the USA and Canada. A server running there, US cloud regions and GitHub-hosted runners included, gets no data for `geodienste:` layers. Whether this is intentional and how long it will last is not known
 
 ### Known findings — OpenPLZ live probe (2026-07-20)
 

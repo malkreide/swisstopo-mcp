@@ -42,6 +42,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Tool-Beschreibungen in Alltagssprache.** Sechs Tools nennen jetzt auch die
+  Wörter, mit denen Leute fragen («Wo liegt …?», «Wie steil ist dieser Weg?»,
+  Luftbilder, Supermärkte). `swisstopo_get_height` sagt neu, dass es
+  Koordinaten braucht und eine Adresse zuerst durch `swisstopo_geocode` muss.
+  Namen, Parameter und Antworten bleiben gleich; `tool-hashes.json` ist neu
+  erzeugt.
+
 - **`tool-hashes.json` neu erzeugt, ohne geänderte Tool-Definition.** Ab
   `mcp` 2.4 fehlen in den Eingabeschemata die automatisch erzeugten
   `title`-Felder; mit 2.3.0 stimmten die alten Hashes noch. Verglichen über
